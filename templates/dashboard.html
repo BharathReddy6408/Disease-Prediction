@@ -1,0 +1,687 @@
+{% extends "base.html" %}
+
+{% block title %}Clinical Diagnostic Dashboard — MediPredict AI{% endblock %}
+
+{% block head_extra %}
+<style>
+    /* Custom scrollbars for clean UI */
+    .custom-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Top Dashboard Header & Status Banner -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 text-xs font-bold border border-teal-200">
+                    CLINICAL DECISION WORKSPACE
+                </span>
+                <span class="text-xs text-slate-500 font-medium">Logged in as {{ current_user.name }} ({{ current_user.role }})</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+                Symptom-Driven Disease & Drug Prediction
+            </h1>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div class="hidden sm:flex items-center gap-4 text-xs font-semibold text-slate-600 bg-slate-50 py-2 px-3 rounded-xl border border-slate-200">
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-server text-emerald-500"></i> 5 ML Models Ready</span>
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-list-check text-sky-500"></i> 132 Symptoms</span>
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-notes-medical text-indigo-500"></i> 41 Pathologies</span>
+            </div>
+            <button type="button" onclick="resetForm()" class="px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i> Reset Form
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Workspace Grid (Left: Intake Form, Right: Diagnostic Results) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- ===================================================================
+             LEFT COLUMN: PATIENT DETAILS & SYMPTOM SELECTOR (5 COLS)
+             =================================================================== -->
+        <div class="lg:col-span-5 space-y-6">
+
+            <!-- Card 1: 1-Click Test Presets (For Viva/Demo) -->
+            <div class="bg-gradient-to-r from-teal-50 to-sky-50 p-4 rounded-2xl border border-teal-200/80 shadow-xs">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-teal-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-amber-500"></i> 1-Click Diagnostic Presets
+                    </span>
+                    <span class="text-[11px] text-teal-700">Quick Test / Viva Demo</span>
+                </div>
+                <select id="presetSelect" onchange="loadPresetCase(this.value)"
+                        class="w-full py-2 px-3 border border-teal-300 rounded-xl bg-white text-slate-800 text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-teal-500">
+                    <option value="">-- Choose Pre-Configured Clinical Case --</option>
+                    {% for p_name, p_data in presets.items() %}
+                    <option value="{{ p_name }}">{{ p_name }} ({{ p_data.symptoms|length }} symptoms)</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Card 2: Patient Demographic Details -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center text-xs font-extrabold">1</span>
+                        Patient Profile
+                    </h2>
+                    <span class="text-xs text-slate-400">Demographic Data</span>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label for="patientName" class="block text-xs font-semibold text-slate-700 mb-1">Patient Full Name</label>
+                        <input type="text" id="patientName" value="John Doe" placeholder="e.g., Emily Watson"
+                               class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label for="patientAge" class="block text-xs font-semibold text-slate-700 mb-1">Age</label>
+                            <input type="number" id="patientAge" value="38" min="1" max="120"
+                                   class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500">
+                        </div>
+                        <div>
+                            <label for="patientGender" class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+                            <select id="patientGender" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-teal-500">
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="patientBlood" class="block text-xs font-semibold text-slate-700 mb-1">Blood Group</label>
+                            <select id="patientBlood" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-teal-500">
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="patientNotes" class="block text-xs font-semibold text-slate-700 mb-1">Medical Notes (Optional)</label>
+                        <textarea id="patientNotes" rows="2" placeholder="e.g., Patient reports onset 3 days ago..."
+                                  class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-teal-500"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Interactive Symptom Selector -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-extrabold">2</span>
+                        Select Clinical Symptoms
+                    </h2>
+                    <span id="selectedCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                        0 Selected
+                    </span>
+                </div>
+
+                <!-- Live Search Box with Autocomplete -->
+                <div class="relative">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </div>
+                        <input type="text" id="symptomSearchInput"
+                               placeholder="Type symptom (e.g., chest pain, headache, cough)..."
+                               autocomplete="off"
+                               oninput="filterSymptomDropdown(this.value)"
+                               onkeydown="handleSearchKeydown(event)"
+                               class="w-full pl-9 pr-20 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                        <button type="button" onclick="addCurrentSearchedSymptom()"
+                                class="absolute inset-y-1 right-1 px-3 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold transition-colors">
+                            Add
+                        </button>
+                    </div>
+
+                    <!-- Autocomplete Dropdown List -->
+                    <div id="autocompleteDropdown"
+                         class="hidden absolute z-30 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto custom-scroll text-sm">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- Selected Symptoms Tags Container -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-600">Active Symptom Tags:</span>
+                        <button type="button" onclick="clearAllSymptoms()" class="text-xs text-rose-600 hover:text-rose-700 font-semibold">
+                            Clear All
+                        </button>
+                    </div>
+
+                    <div id="selectedSymptomsContainer"
+                         class="min-h-24 p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-wrap gap-2 items-start content-start">
+                        <span id="emptySymptomsPlaceholder" class="text-xs text-slate-400 italic m-auto">
+                            No symptoms added yet. Type above to search & add symptoms.
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Primary Action Button -->
+                <button type="button" id="btnAnalyze" onclick="executeClinicalDiagnosis()"
+                        class="w-full py-3.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-md shadow-teal-600/25 flex items-center justify-center gap-2 transition-all transform active:scale-98">
+                    <i class="fa-solid fa-microscope text-base"></i>
+                    <span>Analyze Symptoms & Predict Disease</span>
+                </button>
+            </div>
+
+        </div>
+
+        <!-- ===================================================================
+             RIGHT COLUMN: DIAGNOSTIC RESULTS & PHARMACOTHERAPY (7 COLS)
+             =================================================================== -->
+        <div class="lg:col-span-7 space-y-6">
+
+            <!-- Initial Blank / Waiting State -->
+            <div id="resultsPlaceholder" class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-3xl mx-auto shadow-inner">
+                    <i class="fa-solid fa-stethoscope"></i>
+                </div>
+                <div class="max-w-md mx-auto space-y-1">
+                    <h3 class="text-lg font-bold text-slate-900">Awaiting Clinical Analysis</h3>
+                    <p class="text-sm text-slate-500">
+                        Input patient details and select at least one symptom on the left panel, then click <strong class="text-teal-700">"Analyze Symptoms"</strong> or pick a quick test preset.
+                    </p>
+                </div>
+                <div class="pt-2">
+                    <button type="button" onclick="loadPresetCase('Diabetes')" class="text-xs font-bold text-teal-600 hover:text-teal-700 bg-teal-50 hover:bg-teal-100 py-1.5 px-3 rounded-lg border border-teal-200 transition-colors">
+                        <i class="fa-solid fa-play mr-1"></i> Try Sample Case (Diabetes)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Spinner State (Hidden by default) -->
+            <div id="resultsLoading" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs space-y-4">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-teal-500 border-t-transparent"></div>
+                <h3 class="text-base font-bold text-slate-900">Running Multi-Model Inference...</h3>
+                <p class="text-xs text-slate-500">Evaluating 5 classifiers: Decision Tree, Random Forest, Naive Bayes, Logistic Regression, SVM.</p>
+            </div>
+
+            <!-- Active Results Container (Hidden until analysis runs) -->
+            <div id="resultsActiveContainer" class="hidden space-y-6">
+
+                <!-- 1. Primary Consensus Diagnosis Banner -->
+                <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-xl border border-slate-800 space-y-4 relative overflow-hidden">
+                    <div class="absolute -right-8 -bottom-8 opacity-10 text-9xl text-teal-400 pointer-events-none">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Ensemble Clinical Verdict</span>
+                        </div>
+                        <span id="urgencyBadge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-amber-500 text-slate-950">
+                            MODERATE
+                        </span>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold text-teal-400 uppercase tracking-widest">Identified Pathology</p>
+                        <h2 id="resDiseaseName" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5">
+                            Disease Name
+                        </h2>
+                    </div>
+
+                    <!-- Consensus Agreement Progress Bar -->
+                    <div class="space-y-1.5 bg-slate-800/80 p-3.5 rounded-xl border border-slate-700/60">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-300 font-semibold" id="resConsensusText">5/5 Algorithms Agree</span>
+                            <span class="text-emerald-400 font-bold" id="resConfidencePct">100.0% Confidence</span>
+                        </div>
+                        <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+                            <div id="resProgressBar" class="bg-gradient-to-r from-teal-400 to-emerald-400 h-2 rounded-full transition-all duration-700" style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <p id="resDescription" class="text-xs sm:text-sm text-slate-300 leading-relaxed pt-1">
+                        Disease description overview.
+                    </p>
+                </div>
+
+                <!-- 2. Five Algorithm Breakdown Cards -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-microchip text-teal-600"></i>
+                            Five ML Classifiers Multi-Voting
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">Validation Partition: 100%</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="algoCardsGrid">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Medicines to Take (Pharmacotherapy) -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 text-teal-800">
+                            <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-sm shadow-xs">
+                                <i class="fa-solid fa-pills"></i>
+                            </span>
+                            Medicines to Take (Recommended Pharmacotherapy)
+                        </h3>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                            First-Line Regimens
+                        </span>
+                    </div>
+
+                    <div id="resMedicationsList" class="space-y-2 pt-1">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+
+                    <p class="text-[11px] text-slate-400 italic pt-2 border-t border-slate-100">
+                        * Note: Dosages and prescriptions must be confirmed by an attending physician based on kidney/liver function and patient allergies.
+                    </p>
+                </div>
+
+                <!-- 4. What to Do for Disease to Go (Precautions & Lifestyle Guidance) -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 text-emerald-800">
+                            <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shadow-xs">
+                                <i class="fa-solid fa-shield-heart"></i>
+                            </span>
+                            What to Do for Disease to Go (Precautions & Care Protocol)
+                        </h3>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Actionable Steps
+                        </span>
+                    </div>
+
+                    <div id="resPrecautionsList" class="space-y-2 pt-1">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- 5. Action Bar (Print / Export Report) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-100 p-4 rounded-2xl border border-slate-200">
+                    <div class="text-xs text-slate-600">
+                        <span class="font-bold text-slate-800">Diagnostic Slip Generated.</span>
+                        Record saved to your patient consultation history.
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a id="btnViewPrintReport" href="#" target="_blank"
+                           class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-print"></i> Open Printable Medical Slip
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- =======================================================================
+         BOTTOM SECTION: RECENT DIAGNOSES CONSULTATION HISTORY TABLE
+         ======================================================================= -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-slate-400"></i>
+                    Recent Patient Consultation History
+                </h3>
+                <p class="text-xs text-slate-500">Log of diagnostic sessions recorded by this workstation</p>
+            </div>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+                {{ total_user_diagnoses }} Record(s) Found
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                    <tr>
+                        <th class="py-3 px-4">Date / Time</th>
+                        <th class="py-3 px-4">Patient Name</th>
+                        <th class="py-3 px-4">Age / Gender</th>
+                        <th class="py-3 px-4">Predicted Condition</th>
+                        <th class="py-3 px-4">Urgency</th>
+                        <th class="py-3 px-4 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100" id="historyTableBody">
+                    {% if recent_diagnoses %}
+                        {% for d in recent_diagnoses %}
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-3 px-4 text-slate-500 font-mono">{{ d.created_at }}</td>
+                            <td class="py-3 px-4 font-bold text-slate-900">{{ d.patient_name }}</td>
+                            <td class="py-3 px-4 text-slate-600">{{ d.patient_age }}y / {{ d.patient_gender }}</td>
+                            <td class="py-3 px-4 font-semibold text-teal-800">{{ d.predicted_disease }}</td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                    {% if d.urgency == 'Emergency' %} bg-rose-100 text-rose-800
+                                    {% elif d.urgency == 'Urgent' %} bg-orange-100 text-orange-800
+                                    {% elif d.urgency == 'Moderate' %} bg-amber-100 text-amber-800
+                                    {% else %} bg-emerald-100 text-emerald-800 {% endif %}">
+                                    {{ d.urgency }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <a href="{{ url_for('view_report', diagnosis_id=d.id) }}" target="_blank"
+                                   class="text-teal-600 hover:text-teal-800 font-bold hover:underline">
+                                    View Slip <i class="fa-solid fa-arrow-up-right-from-square ml-0.5 text-[10px]"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="py-8 text-center text-slate-400 italic">
+                                No previous patient evaluations recorded yet. Run your first diagnosis above!
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Embedded symptom knowledge & presets from backend
+    const ALL_SYMPTOMS = {{ symptoms|tojson }};
+    const PRESETS = {{ presets|tojson }};
+    const MODEL_ACCURACIES = {{ model_accuracies|tojson }};
+    const MODEL_DETAILS = {{ model_details|tojson }};
+
+    let selectedSymptomColumns = [];
+
+    // Filter autocomplete dropdown
+    function filterSymptomDropdown(query) {
+        const dropdown = document.getElementById("autocompleteDropdown");
+        const q = query.trim().toLowerCase();
+
+        if (!q) {
+            dropdown.classList.add("hidden");
+            dropdown.innerHTML = "";
+            return;
+        }
+
+        const filtered = ALL_SYMPTOMS.filter(s => 
+            s.display.toLowerCase().includes(q) && !selectedSymptomColumns.includes(s.column)
+        ).slice(0, 10);
+
+        if (filtered.length === 0) {
+            dropdown.innerHTML = `<div class="p-3 text-xs text-slate-400 italic">No matching symptoms found.</div>`;
+        } else {
+            dropdown.innerHTML = filtered.map(s => `
+                <div class="px-4 py-2.5 hover:bg-teal-50 cursor-pointer flex justify-between items-center transition-colors border-b border-slate-50 last:border-0"
+                     onclick="addSymptom('${s.column}', '${s.display}')">
+                    <span class="font-medium text-slate-800">${s.display}</span>
+                    <span class="text-[11px] font-semibold text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-100">+ Add</span>
+                </div>
+            `).join("");
+        }
+        dropdown.classList.remove("hidden");
+    }
+
+    // Add currently typed or highlighted symptom
+    function addCurrentSearchedSymptom() {
+        const input = document.getElementById("symptomSearchInput");
+        const val = input.value.trim().toLowerCase();
+        if (!val) return;
+
+        const match = ALL_SYMPTOMS.find(s => s.display.toLowerCase() === val || s.display.toLowerCase().includes(val));
+        if (match) {
+            addSymptom(match.column, match.display);
+        }
+    }
+
+    function handleSearchKeydown(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            addCurrentSearchedSymptom();
+        }
+    }
+
+    // Add a symptom to the selected list
+    function addSymptom(column, display) {
+        if (selectedSymptomColumns.includes(column)) return;
+
+        selectedSymptomColumns.push(column);
+        renderSelectedSymptoms();
+
+        // Reset search input
+        const input = document.getElementById("symptomSearchInput");
+        input.value = "";
+        document.getElementById("autocompleteDropdown").classList.add("hidden");
+        input.focus();
+    }
+
+    // Remove a symptom from selected list
+    function removeSymptom(column) {
+        selectedSymptomColumns = selectedSymptomColumns.filter(c => c !== column);
+        renderSelectedSymptoms();
+    }
+
+    // Clear all symptoms
+    function clearAllSymptoms() {
+        selectedSymptomColumns = [];
+        renderSelectedSymptoms();
+    }
+
+    // Render tag badges
+    function renderSelectedSymptoms() {
+        const container = document.getElementById("selectedSymptomsContainer");
+        const badge = document.getElementById("selectedCountBadge");
+        badge.innerText = `${selectedSymptomColumns.length} Selected`;
+
+        if (selectedSymptomColumns.length === 0) {
+            container.innerHTML = `
+                <span id="emptySymptomsPlaceholder" class="text-xs text-slate-400 italic m-auto">
+                    No symptoms added yet. Type above to search & add symptoms.
+                </span>
+            `;
+            return;
+        }
+
+        container.innerHTML = selectedSymptomColumns.map(col => {
+            const sym = ALL_SYMPTOMS.find(s => s.column === col);
+            const disp = sym ? sym.display : col;
+            return `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-900 border border-teal-200 shadow-2xs">
+                    <span>${disp}</span>
+                    <button type="button" onclick="removeSymptom('${col}')" class="hover:text-rose-600 transition-colors">
+                        <i class="fa-solid fa-xmark text-[11px]"></i>
+                    </button>
+                </span>
+            `;
+        }).join("");
+    }
+
+    // 1-Click Preset Case Loader
+    function loadPresetCase(presetName) {
+        if (!presetName || !PRESETS[presetName]) return;
+        const p = PRESETS[presetName];
+
+        document.getElementById("patientName").value = p.patient.name;
+        document.getElementById("patientAge").value = p.patient.age;
+        document.getElementById("patientGender").value = p.patient.gender;
+
+        selectedSymptomColumns = [...p.symptoms];
+        renderSelectedSymptoms();
+
+        // Trigger diagnosis automatically
+        executeClinicalDiagnosis();
+    }
+
+    // Execute Diagnosis via AJAX API
+    async function executeClinicalDiagnosis() {
+        if (selectedSymptomColumns.length === 0) {
+            alert("Please select at least 1 symptom to perform diagnosis.");
+            document.getElementById("symptomSearchInput").focus();
+            return;
+        }
+
+        const patientName = document.getElementById("patientName").value.trim() || "Anonymous Patient";
+        const patientAge = document.getElementById("patientAge").value || 30;
+        const patientGender = document.getElementById("patientGender").value;
+        const patientBlood = document.getElementById("patientBlood").value;
+        const patientNotes = document.getElementById("patientNotes").value.trim();
+
+        // Show loading state
+        document.getElementById("resultsPlaceholder").classList.add("hidden");
+        document.getElementById("resultsActiveContainer").classList.add("hidden");
+        document.getElementById("resultsLoading").classList.remove("hidden");
+
+        try {
+            const response = await fetch("{{ url_for('api_predict') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: patientName,
+                    age: patientAge,
+                    gender: patientGender,
+                    blood_group: patientBlood,
+                    medical_notes: patientNotes,
+                    symptoms: selectedSymptomColumns
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.status !== "success") {
+                alert(data.message || "Failed to analyze symptoms.");
+                document.getElementById("resultsLoading").classList.add("hidden");
+                document.getElementById("resultsPlaceholder").classList.remove("hidden");
+                return;
+            }
+
+            renderDiagnosticResults(data);
+
+        } catch (err) {
+            console.error(err);
+            alert("Error connecting to clinical analysis server.");
+            document.getElementById("resultsLoading").classList.add("hidden");
+            document.getElementById("resultsPlaceholder").classList.remove("hidden");
+        }
+    }
+
+    // Render results dynamically
+    function renderDiagnosticResults(data) {
+        document.getElementById("resultsLoading").classList.add("hidden");
+        const container = document.getElementById("resultsActiveContainer");
+        container.classList.remove("hidden");
+
+        const diag = data.diagnosis;
+
+        // Primary banner
+        document.getElementById("resDiseaseName").innerText = diag.consensus_disease;
+        document.getElementById("resConsensusText").innerText = `${diag.votes_count}/${diag.total_models} Machine Learning Models Agree`;
+        document.getElementById("resConfidencePct").innerText = `${diag.confidence_pct}% Confidence`;
+        document.getElementById("resProgressBar").style.width = `${diag.confidence_pct}%`;
+        document.getElementById("resDescription").innerText = diag.description;
+
+        // Urgency badge
+        const badge = document.getElementById("urgencyBadge");
+        badge.innerText = `URGENCY: ${diag.urgency.toUpperCase()}`;
+        badge.className = "px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ";
+        if (diag.urgency === "Emergency") badge.className += "bg-rose-500 text-white animate-pulse";
+        else if (diag.urgency === "Urgent") badge.className += "bg-orange-500 text-white";
+        else if (diag.urgency === "Moderate") badge.className += "bg-amber-400 text-slate-950";
+        else badge.className += "bg-emerald-500 text-white";
+
+        // Five Model Cards
+        const algoGrid = document.getElementById("algoCardsGrid");
+        algoGrid.innerHTML = Object.entries(diag.individual_predictions).map(([name, pred]) => {
+            const acc = data.model_accuracies[name] || "100.0%";
+            return `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-bold text-slate-800">${name}</span>
+                        <span class="font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded text-[10px]">${acc}</span>
+                    </div>
+                    <p class="text-xs font-extrabold text-teal-800 leading-tight">${pred}</p>
+                </div>
+            `;
+        }).join("");
+
+        // Medicines to Take
+        const medsList = document.getElementById("resMedicationsList");
+        medsList.innerHTML = diag.medications.map((m, idx) => `
+            <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200/80 flex items-start gap-3">
+                <span class="w-6 h-6 rounded-lg bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                    ${idx + 1}
+                </span>
+                <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">${m}</span>
+            </div>
+        `).join("");
+
+        // What to Do (Precautions)
+        const precList = document.getElementById("resPrecautionsList");
+        precList.innerHTML = diag.precautions.map((p, idx) => `
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-start gap-3">
+                <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-check text-[11px]"></i>
+                </span>
+                <span class="text-xs sm:text-sm font-medium text-slate-700 leading-snug">${p}</span>
+            </div>
+        `).join("");
+
+        // Update Printable report URL
+        document.getElementById("btnViewPrintReport").href = `/report/${data.diagnosis_id}`;
+
+        // Scroll to results smoothly
+        container.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // Reset Form
+    function resetForm() {
+        document.getElementById("patientName").value = "John Doe";
+        document.getElementById("patientAge").value = "38";
+        document.getElementById("patientGender").value = "Male";
+        document.getElementById("patientBlood").value = "O+";
+        document.getElementById("patientNotes").value = "";
+        document.getElementById("presetSelect").value = "";
+        clearAllSymptoms();
+
+        document.getElementById("resultsActiveContainer").classList.add("hidden");
+        document.getElementById("resultsLoading").classList.add("hidden");
+        document.getElementById("resultsPlaceholder").classList.remove("hidden");
+    }
+
+    // Close autocomplete on click outside
+    document.addEventListener("click", function(e) {
+        if (!e.target.closest("#autocompleteDropdown") && e.target.id !== "symptomSearchInput") {
+            document.getElementById("autocompleteDropdown").classList.add("hidden");
+        }
+    });
+</script>
+{% endblock %}

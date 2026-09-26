@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — MediPredict AI{% endblock %}
+
+{% block content %}
+<div class="min-h-[85vh] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div class="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2">
+        <div class="mx-auto w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center text-xl shadow-md shadow-teal-500/25">
+            <i class="fa-solid fa-notes-medical"></i>
+        </div>
+        <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">Register Medical Account</h2>
+        <p class="text-sm text-slate-600">Join the AI symptom diagnosis and decision support system</p>
+    </div>
+
+    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div class="bg-white py-8 px-6 sm:px-10 rounded-2xl border border-slate-200/80 shadow-lg space-y-6">
+            
+            <form action="{{ url_for('signup') }}" method="POST" class="space-y-4">
+                <!-- Full Name -->
+                <div>
+                    <label for="name" class="block text-sm font-semibold text-slate-700">Full Name / Title</label>
+                    <div class="mt-1 relative rounded-lg shadow-xs">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <input type="text" name="name" id="name" required autocomplete="name"
+                               placeholder="Dr. Alexander Wright"
+                               class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+                    </div>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label for="email" class="block text-sm font-semibold text-slate-700">Email Address</label>
+                    <div class="mt-1 relative rounded-lg shadow-xs">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-envelope"></i>
+                        </div>
+                        <input type="email" name="email" id="email" required autocomplete="email"
+                               placeholder="alexander@clinic.org"
+                               class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+                    </div>
+                </div>
+
+                <!-- Professional Role -->
+                <div>
+                    <label for="role" class="block text-sm font-semibold text-slate-700">Primary Role</label>
+                    <div class="mt-1 relative rounded-lg shadow-xs">
+                        <select name="role" id="role"
+                                class="block w-full py-2.5 px-3 border border-slate-300 rounded-xl text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm bg-white">
+                            <option value="Senior Physician">Doctor / Physician</option>
+                            <option value="Healthcare Specialist">Healthcare Specialist</option>
+                            <option value="Medical Researcher">Researcher / Student</option>
+                            <option value="Patient">Patient / Self-Checker</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700">Create Password</label>
+                    <div class="mt-1 relative rounded-lg shadow-xs">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </div>
+                        <input type="password" name="password" id="password" required autocomplete="new-password"
+                               placeholder="Minimum 6 characters" minlength="6"
+                               class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-sm">
+                    </div>
+                    <p class="mt-1 text-[11px] text-slate-500">Use at least 6 characters for medical security.</p>
+                </div>
+
+                <div>
+                    <button type="submit"
+                            class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-md text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-colors">
+                        Create Account & Proceed <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="pt-4 border-t border-slate-100 text-center text-xs text-slate-600">
+                Already registered?
+                <a href="{{ url_for('login') }}" class="font-bold text-teal-600 hover:text-teal-700 ml-1">
+                    Sign In Here
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
